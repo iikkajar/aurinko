@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurinko</title>
+<meta name="description" content="Auringon nousu, lasku ja kulku taivaalla">
+<meta name="theme-color" content="#16233f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e9eef4; --card:#ffffff; --ink:#142031; --ink2:#4d5c70; --line:#ccd5e0; --soft:#eef2f7;
+  --accent:#1d5fa8; --on-accent:#ffffff; --rise:#a86400; --a:#2a78d6; --b:#d9571e; --gold:#d99a1c;
+  --moon-dark:#33415a; --moon-lit:#f3ead0;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d141e; --card:#17212e; --ink:#eaf0f7; --ink2:#a9b6c6; --line:#334256; --soft:#202d3d;
+  --accent:#8dbcf2; --on-accent:#0d141e; --rise:#f0b04a; --a:#4a90e2; --b:#d9652f; --gold:#e3ab3c;
+  --moon-dark:#2b3950; --moon-lit:#f3ead0;
+}}
+*{box-sizing:border-box}
+html{font-size:18px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 16px 48px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:0 0 10px}
+.btn{min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-weight:600}
+.btn[aria-pressed=true],.btn[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.lang{display:flex}
+.lang .btn{padding:0 14px}
+.lang .btn:first-child{border-radius:12px 0 0 12px}.lang .btn:last-child{border-radius:0 12px 12px 0;border-left:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:14px}
+.tabs .btn{border:0;background:none;padding:0 6px}
+.tabs .btn[aria-selected=true]{background:var(--accent)}
+.card{background:var(--card);border-radius:16px;padding:16px;min-width:0}
+.note{color:var(--ink2);font-size:.86rem;margin:8px 0 0}
+.msg{background:var(--card);border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px;margin:0}
+/* sky */
+#sky{border-radius:20px;color:#fff;padding:18px 0 0;overflow:hidden}
+#sky .top{padding:0 20px}
+#skyDate{font-weight:600;margin:0}
+#headline{font-size:clamp(1.6rem,6.4vw,2.7rem);line-height:1.12;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px;text-wrap:balance}
+#subline{margin:0;min-height:1.4em}
+#skyChart{display:block;width:100%;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#sky .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 20px 14px;background:rgba(5,12,28,.5)}
+#readout{font-variant-numeric:tabular-nums}
+#readout b{font-size:1.25rem;margin-right:10px}
+#nowBtn{background:#fff;color:#142031;border-color:#fff}
+/* date */
+.dateline{display:flex;gap:8px;flex-wrap:wrap}
+.dateline .main{display:flex;gap:8px;flex:1 1 300px}
+.dateline .main .btn{min-width:52px;font-size:1.3rem;padding:0}
+#date{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 10px;font-weight:600}
+@media(max-width:520px){.dateline .main{flex-wrap:wrap}#date{flex:1 1 140px}#today{flex:1 1 100%}}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1 1 300px}
+.steps .btn{padding:0 4px;font-size:.9rem}
+#yearRange{width:100%;height:44px;margin:6px 0 0;accent-color:var(--accent)}
+#seasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+#seasons .btn{font-size:.82rem;padding:6px 4px;line-height:1.25}
+#seasons small{display:block;font-size:1em;font-weight:500;color:var(--ink2)}
+/* day grid */
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.big dt{color:var(--ink2);font-size:.86rem}
+.big dd{margin:0;font-size:1.75rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.15}
+.big small{display:block;font-size:.75rem;font-weight:500;letter-spacing:0;color:var(--ink2)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 0 8px 10px;border-top:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:500}
+thead th{border:0;color:var(--ink2);font-size:.86rem;font-weight:500}
+td{font-weight:600}
+td:not(:first-child),thead th{white-space:nowrap}
+td:first-child{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+#light td{white-space:normal}
+.scroll{overflow-x:auto}
+svg text{font-family:inherit}
+#compass{display:block;width:100%;max-width:400px;margin:0 auto}
+.moon{display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.moon svg{flex:none;width:104px;height:104px}
+.moon b{font-size:1.25rem;display:block}
+/* charts */
+.plot{position:relative;touch-action:pan-y;cursor:crosshair}
+.plot canvas,.plot svg{display:block;width:100%}
+.plot svg.over{position:absolute;inset:0;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.86rem;color:var(--ink2);margin:10px 0 0;padding:0;list-style:none}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:6px;vertical-align:-3px;border:1px solid var(--line)}
+.sel{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.picks label{font-size:.86rem;color:var(--ink2);min-width:0}
+.picks select,#q{display:block;width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 10px;color:var(--ink)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+#results,#saved{list-style:none;padding:0;margin:8px 0 0}
+#results button{width:100%;text-align:left;margin-top:6px}
+#saved li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+footer{color:var(--ink2);font-size:.86rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 data-i="title"></h1>
+    <div class="lang" role="group" aria-label="Kieli / Language">
+      <button class="btn" id="fi" lang="fi">Suomi</button><button class="btn" id="en" lang="en">English</button>
+    </div>
+  </header>
+
+  <div class="row" id="places"></div>
+  <p class="msg" id="msg" role="status" hidden></p>
+  <section class="card" id="searchBox" hidden>
+    <label for="q" data-i="searchLabel"></label>
+    <input id="q" type="search" autocomplete="off">
+    <ul id="results"></ul>
+    <p class="note" id="searchMsg" role="status"></p>
+    <div id="savedWrap"><h2 data-i="savedPlaces"></h2><ul id="saved"></ul></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="btn" role="tab" id="tab-day" aria-controls="v-day" data-i="tabDay"></button>
+    <button class="btn" role="tab" id="tab-year" aria-controls="v-year" data-i="tabYear"></button>
+    <button class="btn" role="tab" id="tab-cmp" aria-controls="v-cmp" data-i="tabCmp"></button>
+  </div>
+
+  <section id="sky">
+    <div class="top">
+      <p id="skyDate"></p>
+      <p id="headline"></p>
+      <p id="subline"></p>
+    </div>
+    <svg id="skyChart" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="1439"></svg>
+    <div class="foot"><span id="readout"></span><button class="btn" id="nowBtn" data-i="backNow"></button></div>
+  </section>
+
+  <section class="card" id="dateCard">
+    <div class="dateline">
+      <div class="main">
+        <button class="btn" id="prev">‹</button>
+        <input type="date" id="date" min="1900-01-01" max="2100-12-31">
+        <button class="btn" id="next">›</button>
+        <button class="btn" id="today" data-i="today" style="font-size:1rem;padding:0 14px"></button>
+      </div>
+      <div class="steps">
+        <button class="btn" data-step="-1y"></button><button class="btn" data-step="-1m"></button>
+        <button class="btn" data-step="1m"></button><button class="btn" data-step="1y"></button>
+      </div>
+    </div>
+    <input type="range" id="yearRange" min="1" max="365">
+    <div class="row" id="seasons"></div>
+  </section>
+
+  <div id="v-day" role="tabpanel" aria-labelledby="tab-day" class="grid">
+    <section class="card">
+      <h2 data-i="sunTimes"></h2>
+      <dl class="big" id="bigTimes"></dl>
+      <table><tbody id="dayFacts"></tbody></table>
+    </section>
+    <section class="card">
+      <h2 data-i="compass"></h2>
+      <svg id="compass" viewBox="0 0 360 330" role="img"></svg>
+      <div class="row" style="justify-content:center"><button class="btn" id="orient" hidden></button></div>
+      <p class="note" id="compassNote"></p>
+    </section>
+    <section class="card">
+      <h2 data-i="goldenTitle"></h2>
+      <table><thead><tr><th></th><th data-i="morning"></th><th data-i="evening"></th></tr></thead><tbody id="light"></tbody></table>
+      <p class="note" data-i="goldenNote"></p>
+    </section>
+    <section class="card">
+      <h2 data-i="moon"></h2>
+      <div class="moon"><svg id="moonDisc" viewBox="-52 -52 104 104" aria-hidden="true"></svg><div id="moonText"></div></div>
+      <table><thead><tr><th data-i="nextPhases"></th><th data-i="dateCol"></th></tr></thead><tbody id="phases"></tbody></table>
+    </section>
+  </div>
+
+  <div id="v-year" role="tabpanel" aria-labelledby="tab-year" class="grid" style="grid-template-columns:minmax(0,1fr)">
+    <section class="card">
+      <h2 id="yearTitle"></h2>
+      <div class="sel"><span id="yearSel" aria-live="polite"></span><button class="btn" id="openDay" data-i="openDay"></button></div>
+      <div class="plot" id="yearPlot"><canvas id="yearCanvas"></canvas><svg class="over" id="yearOver" role="img"></svg></div>
+      <ul class="legend" id="yearLegend"></ul>
+      <p class="note" data-i="yearNote"></p>
+    </section>
+    <section class="card"><h2 data-i="records"></h2><div class="scroll"><table><tbody id="records"></tbody></table></div></section>
+  </div>
+
+  <div id="v-cmp" role="tabpanel" aria-labelledby="tab-cmp" class="grid" style="grid-template-columns:minmax(0,1fr)">
+    <section class="card">
+      <div class="picks">
+        <label><span class="dot" style="background:var(--a)"></span><span data-i="placeA"></span><select id="pa"></select></label>
+        <label><span class="dot" style="background:var(--b)"></span><span data-i="placeB"></span><select id="pb"></select></label>
+      </div>
+      <h2 id="cmpDate"></h2>
+      <svg id="bars" role="img" style="display:block;width:100%"></svg>
+      <div class="scroll"><table><thead id="cmpHead"></thead><tbody id="cmpBody"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2 data-i="lenYear"></h2>
+      <div class="sel"><span id="lenSel" aria-live="polite"></span></div>
+      <div class="plot" id="lenPlot"><svg id="lenChart" role="img"></svg></div>
+      <ul class="legend" id="lenLegend"></ul>
+      <p class="note" id="equalNote"></p>
+    </section>
+  </div>
+
+  <footer data-i="footer"></footer>
+</div>
+
+<script>
+'use strict';
+/* ---------- texts ---------- */
+const TX={
+fi:{title:'Aurinko',tabDay:'Päivä',tabYear:'Vuosi',tabCmp:'Vertailu',today:'Tänään',backNow:'Palaa nykyhetkeen',
+ searchLabel:'Hae kaupunkia',savedPlaces:'Omat paikat',remove:'Poista',myLoc:'Sijaintini',addPlace:'+ Muu paikka',close:'Sulje haku',
+ locating:'Haetaan sijaintia…',locDenied:'Sijaintia ei saatu, koska lupa puuttuu. Salli sijainti selaimen asetuksista tai valitse paikka itse.',
+ locFail:'Sijaintia ei löytynyt. Yritä uudelleen tai valitse paikka itse.',locInsecure:'Sijainti toimii vain, kun sivu avataan https-osoitteesta. Valitse paikka painikkeista.',
+ near:'lähellä: ',searching:'Haetaan…',noHits:'Ei tuloksia.',offline:'Verkkohaku ei onnistunut. Ilman verkkoa löytyvät vain Suomen ja Espanjan suurimmat kaupungit.',
+ sunTimes:'Auringon ajat',rise:'Nousu',noon:'Korkeimmillaan',set:'Lasku',length:'Päivän pituus',vsPrev:'Muutos eilisestä',vsShort:'Lyhimpään päivään verrattuna',vsLong:'Pisimpään päivään verrattuna',noonAlt:'Korkeus keskipäivällä',
+ compass:'Ilmansuunnat',goldenTitle:'Kultainen hetki ja hämärä',morning:'Aamu',evening:'Ilta',golden:'Kultainen hetki',civil:'Hämärä',nautical:'Merenkulku­hämärä',astro:'Tähti­tieteellinen hämärä',
+ goldenNote:'Kultaisella hetkellä aurinko on 4° horisontin alapuolella – 6° sen yläpuolella. Hämärät alkavat aamulla ja päättyvät illalla, kun aurinko on 6°, 12° tai 18° horisontin alapuolella.',
+ moon:'Kuu',nextPhases:'Seuraavat vaiheet',dateCol:'Aika',lit:'valaistuna',
+ ph:['Uusikuu','Kasvava sirppi','Ensimmäinen neljännes','Kasvava kuu','Täysikuu','Vähenevä kuu','Viimeinen neljännes','Vähenevä sirppi'],
+ openDay:'Avaa päivä',yearTitle:'Valo ja pimeys vuonna ',yearNote:'Kosketa kaaviota ja valitse päivä. Portaat maalis- ja lokakuussa johtuvat kesäajasta.',
+ bands:['Päivä','Hämärä','Merenkulkuhämärä','Tähtitieteellinen hämärä','Yö'],records:'Vuoden ääripäät',
+ longest:'Pisin päivä',shortest:'Lyhin päivä',eRise:'Aikaisin nousu',lRise:'Myöhäisin nousu',eSet:'Aikaisin lasku',lSet:'Myöhäisin lasku',
+ placeA:'Paikka 1',placeB:'Paikka 2',lenYear:'Päivän pituus vuoden aikana',diff:'Ero',clock:'Kello nyt',
+ equal:'Päivät ovat lähes yhtä pitkät: ',footer:'Ajat näytetään valitun paikan paikallista aikaa. Laskettu tarkkuus on noin minuutti; mäet, rakennukset ja sää vaikuttavat siihen, mitä todella näkyy. Kaupunkihaku: Open-Meteo.',
+ toSet:'Auringonlaskuun ',toRise:'Auringonnousuun ',setAt:'Aurinko laskee ',riseAt:'Aurinko nousee ',risesSets:(a,b)=>`Nousu ${a}, lasku ${b}`,
+ polarDay:'Yötön yö – aurinko ei laske',polarNight:'Kaamos – aurinko ei nouse',polarDayS:'Ei laske',polarNightS:'Ei nouse',
+ inDays:n=>n===1?'Huomenna':`${n} päivän päästä`,ago:n=>n===1?'Eilen':`${n} päivää sitten`,isToday:'Tänään',
+ nextDay:'seuraavana päivänä',alt:'korkeus',now:'Aurinko',h:'h',m:'min',s:'s',d:'pv',allDay:'Koko valoisan ajan',allNight:'Läpi yön',
+ dirs:['pohjoinen','koillinen','itä','kaakko','etelä','lounas','länsi','luode'],card:['P','I','E','L'],
+ steps:{'-1y':'− vuosi','-1m':'− kk','1m':'+ kk','1y':'+ vuosi'},prev:'Edellinen päivä',next:'Seuraava päivä',dayOfYear:'Vuoden päivä',dateL:'Päivämäärä',
+ seasons:['Kevätpäiväntasaus','Kesäpäivänseisaus','Syyspäiväntasaus','Talvipäivänseisaus'],
+ orient:'Käännä puhelimen mukaan',orientStop:'Lopeta kääntäminen',orientNo:'Puhelimen kompassista ei saatu tietoa.',
+ orientHint:'Pidä puhelin vaakatasossa. Suunta on likimääräinen; metalliesineet häiritsevät kompassia.',
+ compassNote:'Reuna on horisontti ja keskipiste taivaan laki. Viiva näyttää auringon reitin. Paksu kaari reunalla näyttää, missä aurinko nousee ja laskee vuoden mittaan.',
+ timeL:'Kellonaika',dayPos:'Kuun vaihe'},
+en:{title:'Sun',tabDay:'Day',tabYear:'Year',tabCmp:'Compare',today:'Today',backNow:'Back to now',
+ searchLabel:'Search for a city',savedPlaces:'Saved places',remove:'Remove',myLoc:'My location',addPlace:'+ Other place',close:'Close search',
+ locating:'Finding your location…',locDenied:'Location permission is off. Allow it in the browser settings, or pick a place yourself.',
+ locFail:'Your location could not be found. Try again, or pick a place yourself.',locInsecure:'Location only works when the page is opened from an https address. Pick a place with the buttons.',
+ near:'near ',searching:'Searching…',noHits:'No results.',offline:'Online search failed. Without a connection, only the largest cities in Finland and Spain can be found.',
+ sunTimes:'Sun times',rise:'Sunrise',noon:'Highest',set:'Sunset',length:'Day length',vsPrev:'Change since yesterday',vsShort:'Compared with shortest day',vsLong:'Compared with longest day',noonAlt:'Height at solar noon',
+ compass:'Horizon compass',goldenTitle:'Golden hour and twilight',morning:'Morning',evening:'Evening',golden:'Golden hour',civil:'Civil twilight',nautical:'Nautical twilight',astro:'Astronomical twilight',
+ goldenNote:'In golden hour the sun is between 4° below and 6° above the horizon. Twilights begin in the morning and end in the evening when the sun is 6°, 12° or 18° below the horizon.',
+ moon:'Moon',nextPhases:'Next phases',dateCol:'When',lit:'lit',
+ ph:['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'],
+ openDay:'Open day',yearTitle:'Light and dark in ',yearNote:'Touch the chart to pick a day. The steps in March and October are the clock changes.',
+ bands:['Day','Civil twilight','Nautical twilight','Astronomical twilight','Night'],records:'Extremes of the year',
+ longest:'Longest day',shortest:'Shortest day',eRise:'Earliest sunrise',lRise:'Latest sunrise',eSet:'Earliest sunset',lSet:'Latest sunset',
+ placeA:'Place 1',placeB:'Place 2',lenYear:'Day length through the year',diff:'Difference',clock:'Time now',
+ equal:'Days are nearly equally long on: ',footer:'Times are in the local time of the chosen place. Calculated to about a minute; hills, buildings and weather affect what you actually see. City search: Open-Meteo.',
+ toSet:'Sunset in ',toRise:'Sunrise in ',setAt:'The sun sets at ',riseAt:'The sun rises at ',risesSets:(a,b)=>`Rises ${a}, sets ${b}`,
+ polarDay:'Midnight sun – no sunset',polarNight:'Polar night – no sunrise',polarDayS:'Doesn’t set',polarNightS:'Doesn’t rise',
+ inDays:n=>n===1?'Tomorrow':`${n} days from now`,ago:n=>n===1?'Yesterday':`${n} days ago`,isToday:'Today',
+ nextDay:'next day',alt:'height',now:'Sun',h:'h',m:'min',s:'s',d:'d',allDay:'All daylight hours',allNight:'Through the night',
+ dirs:['north','northeast','east','southeast','south','southwest','west','northwest'],card:['N','E','S','W'],
+ steps:{'-1y':'− year','-1m':'− month','1m':'+ month','1y':'+ year'},prev:'Previous day',next:'Next day',dayOfYear:'Day of the year',dateL:'Date',
+ seasons:['March equinox','June solstice','September equinox','December solstice'],
+ orient:'Turn with phone',orientStop:'Stop turning',orientNo:'No reading from the phone’s compass.',
+ orientHint:'Hold the phone flat. The direction is approximate; metal objects disturb the compass.',
+ compassNote:'The rim is the horizon and the centre is straight overhead. The line is the sun’s route. The thick arcs on the rim show where the sun rises and sets over the year.',
+ timeL:'Time of day',dayPos:'Moon phase'}};
+
+/* ---------- places ---------- */
+const F='Europe/Helsinki',E='Europe/Madrid',C='Atlantic/Canary';
+const HOME=[{id:'hel',name:'Helsinki',lat:60.17,lon:24.94,tz:F},{id:'fue',name:'Fuengirola',lat:36.54,lon:-4.62,tz:E}];
+const CITIES=[...HOME,...[['Espoo',60.21,24.66,F],['Tampere',61.5,23.76,F],['Turku',60.45,22.27,F],['Oulu',65.01,25.47,F],['Jyväskylä',62.24,25.75,F],['Kuopio',62.89,27.68,F],['Lahti',60.98,25.66,F],['Joensuu',62.6,29.76,F],['Vaasa',63.1,21.62,F],['Lappeenranta',61.06,28.19,F],['Maarianhamina',60.1,19.94,'Europe/Mariehamn'],['Hanko',59.82,22.97,F],['Kajaani',64.23,27.73,F],['Kuusamo',65.96,29.19,F],['Rovaniemi',66.5,25.73,F],['Sodankylä',67.42,26.59,F],['Levi',67.8,24.81,F],['Inari',68.91,27.03,F],['Utsjoki',69.91,27.03,F],
+['Málaga',36.72,-4.42,E],['Marbella',36.51,-4.88,E],['Granada',37.18,-3.6,E],['Sevilla',37.39,-5.98,E],['Córdoba',37.89,-4.78,E],['Cádiz',36.53,-6.29,E],['Almería',36.84,-2.46,E],['Madrid',40.42,-3.7,E],['Barcelona',41.39,2.17,E],['Valencia',39.47,-.38,E],['Alicante',38.35,-.48,E],['Palma',39.57,2.65,E],['Bilbao',43.26,-2.93,E],['Las Palmas',28.12,-15.43,C],['Santa Cruz de Tenerife',28.46,-16.25,C]].map(a=>({id:'c'+a[0],name:a[0],lat:a[1],lon:a[2],tz:a[3]}))];
+
+/* ---------- time zones ---------- */
+const DAY=864e5,MIN=6e4,pad=n=>String(n).padStart(2,'0');
+const dtfs={};
+function parts(ms,tz){
+  const f=dtfs[tz]||(dtfs[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}));
+  const o={};for(const p of f.formatToParts(ms))o[p.type]=+p.value;return o;
+}
+function offset(ms,tz){const p=parts(ms,tz);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
+// d is a calendar date stored as UTC midnight (ms)
+function midnight(d,tz){let t=d-offset(d,tz);return d-offset(t,tz)}
+function localDate(ms,tz){const p=parts(ms,tz);return Date.UTC(p.year,p.month-1,p.day)}
+function wallMin(ms,tz,d){return (ms+offset(ms,tz)-d)/MIN}
+
+/* ---------- sun (NOAA formulas) ---------- */
+const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),tan=x=>Math.tan(x*R),norm=x=>((x%360)+360)%360,wrap=x=>norm(x+180)-180;
+function solar(ms){
+  const T=(ms/DAY+2440587.5-2451545)/36525;
+  const L0=norm(280.46646+T*(36000.76983+T*.0003032)),M=357.52911+T*(35999.05029-.0001537*T),e=.016708634-T*(.000042037+.0000001267*T);
+  const Cc=sin(M)*(1.914602-T*(.004817+.000014*T))+sin(2*M)*(.019993-.000101*T)+sin(3*M)*.000289;
+  const om=125.04-1934.136*T,geo=L0+Cc-.00569,lam=geo-.00478*sin(om);
+  const eps=23+(26+(21.448-T*(46.815+T*(.00059-T*.001813)))/60)/60+.00256*cos(om);
+  const dec=Math.asin(sin(eps)*sin(lam))/R,y=tan(eps/2)**2;
+  const eq=4/R*(y*sin(2*L0)-2*e*sin(M)+4*e*y*sin(M)*cos(2*L0)-.5*y*y*sin(4*L0)-1.25*e*e*sin(2*M));
+  return{dec,eq,geo:norm(geo),lam:norm(lam)};
+}
+function sunAt(ms,p){
+  const s=solar(ms),H=wrap((ms%DAY+DAY)%DAY/MIN/4+s.eq/4+p.lon-180);
+  const alt=Math.asin(sin(p.lat)*sin(s.dec)+cos(p.lat)*cos(s.dec)*cos(H))/R;
+  const az=norm(Math.atan2(sin(H),cos(H)*sin(p.lat)-tan(s.dec)*cos(p.lat))/R+180);
+  return{alt,az};
+}
+const altAt=(ms,p)=>sunAt(ms,p).alt;
+// Apparent height: adds refraction (Bennett/Saemundsson) near and above the horizon
+const seen=a=>a<-1?a:a+1.02/tan(a+10.3/(a+5.11))/60;
+const HOR=-.833;
+function cross(t0,t1,a,p){
+  const up=altAt(t0,p)<a;if(up===(altAt(t1,p)<a))return null;
+  for(let i=0;i<24;i++){const m=(t0+t1)/2;if((altAt(m,p)<a)===up)t0=m;else t1=m}
+  return (t0+t1)/2;
+}
+function noonOf(d,p){
+  let t=d+DAY/2-p.lon*4*MIN;t-=solar(t).eq*MIN;
+  const k=Math.round((localDate(t,p.tz)-d)/DAY);return t-k*DAY;
+}
+function level(n,a,p){return{up:cross(n-DAY/2,n,a,p),down:cross(n,n+DAY/2,a,p),noonAbove:altAt(n,p)>a}}
+function dayInfo(d,p){
+  const noon=noonOf(d,p),l=level(noon,HOR,p);
+  const len=l.noonAbove?(l.down??noon+DAY/2)-(l.up??noon-DAY/2):0;
+  return{d,noon,rise:l.up,set:l.down,len,state:l.up||l.down?'':l.noonAbove?'day':'night',noonAlt:seen(altAt(noon,p))};
+}
+const yearCache=new Map();
+function yearInfo(y,p){
+  const k=y+'|'+p.lat+'|'+p.lon+'|'+p.tz;
+  if(!yearCache.has(k)){
+    if(yearCache.size>12)yearCache.clear();
+    const a=[];for(let d=Date.UTC(y,0,1);d<Date.UTC(y+1,0,1);d+=DAY)a.push(dayInfo(d,p));yearCache.set(k,a);
+  }
+  return yearCache.get(k);
+}
+function seasonTimes(y){return[0,90,180,270].map((g,i)=>{let t=Date.UTC(y,2+3*i,21);for(let j=0;j<6;j++)t+=wrap(g-solar(t).lam)*365.2422/360*DAY;return t-69e3})}
+
+/* ---------- moon (main terms of Meeus ch. 47) ---------- */
+const MT=[[6.288774,0,0,1,0],[1.274027,2,0,-1,0],[.658314,2,0,0,0],[.213618,0,0,2,0],[-.185116,0,1,0,0],[-.114332,0,0,0,2],[.058793,2,0,-2,0],[.057066,2,-1,-1,0],[.053322,2,0,1,0],[.045758,2,-1,0,0],[-.040923,0,1,-1,0],[-.03472,1,0,0,0],[-.030383,0,1,1,0],[.015327,2,0,0,-2],[-.012528,0,0,1,2],[.01098,0,0,1,-2],[.010675,4,0,-1,0],[.010034,0,0,3,0],[.008548,4,0,-2,0],[-.007888,2,1,-1,0],[-.006766,2,1,0,0],[-.005163,1,0,-1,0],[.004987,1,1,0,0],[.004036,2,-1,1,0]];
+function elong(ms){
+  ms+=69e3;const T=(ms/DAY+2440587.5-2451545)/36525;
+  const L=218.3164477+481267.88123421*T-.0015786*T*T,D=297.8501921+445267.1114034*T-.0018819*T*T,M=357.5291092+35999.0502909*T,Q=134.9633964+477198.8675055*T+.0087414*T*T,Fv=93.272095+483202.0175233*T-.0036539*T*T;
+  let l=L;for(const c of MT)l+=c[0]*sin(c[1]*D+c[2]*M+c[3]*Q+c[4]*Fv);
+  return norm(l-solar(ms).geo);
+}
+function nextPhase(t,target){
+  let x=t+norm(target-elong(t))/12.19075*DAY;
+  for(let i=0;i<8;i++)x+=wrap(target-elong(x))/12.19075*DAY;
+  return x;
+}
+
+/* ---------- state ---------- */
+const store={get(k,f){try{return JSON.parse(localStorage.getItem('aurinko.'+k))??f}catch{return f}},set(k,v){try{localStorage.setItem('aurinko.'+k,JSON.stringify(v))}catch{}}};
+const S={lang:store.get('lang','fi'),saved:store.get('saved',[]),place:store.get('place',HOME[0]),tab:'day',live:true,d:0,min:0,cmp:store.get('cmp',['hel','fue']),heading:null};
+const $=id=>document.getElementById(id),t=k=>TX[S.lang][k],loc=()=>S.lang==='fi'?'fi-FI':'en-GB';
+const allPlaces=()=>{const a=[...HOME,...S.saved];if(!a.some(p=>p.id===S.place.id))a.push(S.place);return a};
+const pname=p=>p.id==='gps'?t('myLoc'):p.name;
+function cur(){
+  if(S.live){const now=Date.now();S.d=localDate(now,S.place.tz);S.min=wallMin(now,S.place.tz,S.d);return now}
+  return at(S.min);
+}
+function at(min){const g=S.d+min*MIN,tz=S.place.tz;let x=g-offset(midnight(S.d,tz),tz);return g-offset(x,tz)}
+
+/* ---------- formatting ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hm(m){m=((Math.floor(m)%1440)+1440)%1440;const h=Math.floor(m/60);return S.lang==='fi'?h+'.'+pad(m%60):pad(h)+':'+pad(m%60)}
+const clock=(ms,tz)=>hm(wallMin(ms,tz,0)+.5);
+function dur(ms){const m=Math.round(Math.abs(ms)/MIN);return (m>=60?Math.floor(m/60)+' '+t('h')+' ':'')+m%60+' '+t('m')}
+function diffS(ms){const s=Math.round(Math.abs(ms)/1000),g=ms<0?'−':'+';return s>=3600?g+dur(ms):g+Math.floor(s/60)+' '+t('m')+' '+s%60+' '+t('s')}
+const fd=(d,o)=>new Intl.DateTimeFormat(loc(),{timeZone:'UTC',...o}).format(d);
+const longD=d=>{const s=fd(d,{weekday:'long'})+' '+fd(d,{day:'numeric',month:'long',year:'numeric'});return s[0].toUpperCase()+s.slice(1)};
+const shortD=d=>fd(d,{day:'numeric',month:'long'});
+const deg=x=>Math.round(x)+'°';
+const deg1=x=>new Intl.NumberFormat(loc(),{minimumFractionDigits:1,maximumFractionDigits:1}).format(x).replace('-','−')+'°';
+const dir=az=>t('dirs')[Math.round(az/45)%8];
+const isNext=(ms,p,d)=>localDate(ms+MIN/2,p.tz)>d;
+function evt(ms,i,p,short){return ms?clock(ms,p.tz):t(i.state==='night'?(short?'polarNightS':'polarNight'):(short?'polarDayS':'polarDay'))}
+
+/* ---------- render ---------- */
+function render(){
+  const now=cur(),p=S.place;
+  document.documentElement.lang=S.lang;document.title=t('title')+' – '+pname(p);
+  for(const e of document.querySelectorAll('[data-i]'))e.textContent=t(e.dataset.i);
+  $('fi').setAttribute('aria-pressed',S.lang==='fi');$('en').setAttribute('aria-pressed',S.lang==='en');
+  for(const k of['day','year','cmp']){$('tab-'+k).setAttribute('aria-selected',S.tab===k);$('v-'+k).hidden=S.tab!==k}
+  $('sky').hidden=S.tab!=='day';
+  renderPlaces();renderDate();
+  if(S.tab==='day')renderDay(now);else if(S.tab==='year')renderYear();else renderCmp();
+}
+function renderPlaces(){
+  const box=$('places'),foc=document.activeElement?.dataset?.pid;box.replaceChildren();
+  const add=(id,label,on,fn)=>{const b=document.createElement('button');b.className='btn';b.dataset.pid=id;b.textContent=label;if(on!==null)b.setAttribute('aria-pressed',on);b.onclick=fn;box.append(b);if(foc===id)b.focus()};
+  for(const p of allPlaces())if(p.id!=='gps')add(p.id,p.name,S.place.id===p.id,()=>setPlace(p));
+  const near=S.place.id==='gps'&&S.place.near?' ('+t('near')+S.place.near+')':'';
+  add('gps','📍 '+t('myLoc')+near,S.place.id==='gps',locate);
+  add('add',$('searchBox').hidden?t('addPlace'):t('close'),null,()=>{$('searchBox').hidden=!$('searchBox').hidden;renderPlaces();if(!$('searchBox').hidden)$('q').focus()});
+  $('savedWrap').hidden=!S.saved.length;
+  $('saved').replaceChildren(...S.saved.map(p=>{const li=document.createElement('li'),b=document.createElement('button');li.append(p.name);b.className='btn';b.textContent=t('remove');b.setAttribute('aria-label',t('remove')+' '+p.name);
+    b.onclick=()=>{S.saved=S.saved.filter(x=>x.id!==p.id);store.set('saved',S.saved);if(S.place.id===p.id)setPlace(HOME[0]);else render()};li.append(b);return li}));
+}
+function renderDate(){
+  const x=new Date(S.d),y=x.getUTCFullYear(),n=(Date.UTC(y+1,0,1)-Date.UTC(y,0,1))/DAY;
+  $('date').value=x.toISOString().slice(0,10);$('date').setAttribute('aria-label',t('dateL'));
+  $('prev').setAttribute('aria-label',t('prev'));$('next').setAttribute('aria-label',t('next'));
+  $('today').setAttribute('aria-pressed',S.d===localDate(Date.now(),S.place.tz));
+  const r=$('yearRange');r.max=n;r.value=(S.d-Date.UTC(y,0,1))/DAY+1;r.setAttribute('aria-label',t('dayOfYear'));r.setAttribute('aria-valuetext',longD(S.d));
+  for(const b of document.querySelectorAll('[data-step]'))b.textContent=t('steps')[b.dataset.step];
+  const key=y+S.lang+S.place.tz;
+  if($('seasons').dataset.k!==key){$('seasons').dataset.k=key;
+    $('seasons').replaceChildren(...seasonTimes(y).map((ms,i)=>{const d=localDate(ms,S.place.tz),b=document.createElement('button');b.className='btn';b.innerHTML=t('seasons')[i]+`<small>${shortD(d)}</small>`;b.onclick=()=>goto(d);return b}))}
+}
+function nextEvent(now,p){
+  const d0=localDate(now,p.tz);
+  for(let i=-1;i<200;i++){const x=dayInfo(d0+i*DAY,p);if(x.rise>now)return{k:'rise',ms:x.rise};if(x.set>now)return{k:'set',ms:x.set}}
+  return null;
+}
+const SKY=[[-18,[8,15,34],[20,32,58]],[-7,[16,30,68],[52,64,114]],[-1,[38,56,104],[166,78,44]],[6,[34,82,136],[150,102,58]],[16,[20,88,146],[52,122,170]]];
+function skyCol(a){
+  let i=0;while(i<SKY.length-2&&a>SKY[i+1][0])i++;const A=SKY[i],B=SKY[i+1],f=Math.max(0,Math.min(1,(a-A[0])/(B[0]-A[0])));
+  const m=j=>'rgb('+A[j].map((v,k)=>Math.round(v+(B[j][k]-v)*f)).join()+')';return`linear-gradient(${m(1)},${m(2)})`;
+}
+let geom=null;
+function renderDay(now){
+  const p=S.place,i=dayInfo(S.d,p),s=sunAt(now,p),tz=p.tz,y=new Date(S.d).getUTCFullYear();
+  $('sky').style.background=skyCol(s.alt);
+  $('skyDate').textContent=pname(p)+' · '+longD(S.d);
+  if(S.live){
+    const e=nextEvent(now,p),polar=i.state;
+    if(e&&!polar){$('headline').textContent=t(e.k==='set'?'toSet':'toRise')+dur(e.ms-now);$('subline').textContent=t(e.k==='set'?'setAt':'riseAt')+clock(e.ms,tz)}
+    else{$('headline').textContent=t(polar==='night'?'polarNight':'polarDay');$('subline').textContent=e?t(e.k)+' '+shortD(localDate(e.ms,tz))+' '+clock(e.ms,tz):''}
+  }else{
+    const n=Math.round((S.d-localDate(Date.now(),tz))/DAY);
+    $('headline').textContent=i.state?t(i.state==='day'?'polarDay':'polarNight'):i.rise&&i.set?t('risesSets')(clock(i.rise,tz),clock(i.set,tz)):t(i.rise?'riseAt':'setAt')+clock(i.rise||i.set,tz);
+    $('subline').textContent=n===0?t('isToday'):n>0?t('inDays')(n):t('ago')(-n);
+  }
+  const sa=seen(s.alt);
+  $('readout').innerHTML=`<b>${clock(now-MIN/2,tz)}</b>${t('alt')} ${deg1(sa)}, ${dir(s.az)} ${deg(s.az)}`;
+  $('nowBtn').hidden=S.live;
+  drawSky(now,i,s);
+  const tm=(ms,l)=>`<div><dt>${t(l)}</dt><dd>${ms?clock(ms,tz):'–'}${ms&&isNext(ms,p,S.d)?`<small>${t('nextDay')}</small>`:''}</dd></div>`;
+  $('bigTimes').innerHTML=tm(i.rise,'rise')+tm(i.noon,'noon')+tm(i.set,'set');
+  const prev=dayInfo(S.d-DAY,p),L=yearInfo(y,p).map(x=>x.len),mn=Math.min(...L),mx=Math.max(...L);
+  $('dayFacts').innerHTML=[[t('length'),dur(i.len)],[t('vsPrev'),diffS(i.len-prev.len)],[t('vsShort'),'+'+dur(i.len-mn)],[t('vsLong'),'−'+dur(mx-i.len)],[t('noonAlt'),deg1(i.noonAlt)]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  // golden hour and twilight
+  const n=i.noon,lo=level(n,-4,p),hi=level(n,6,p),c=ms=>ms?clock(ms,tz):'–';
+  let g;
+  if(!lo.noonAbove)g='<td>–</td><td>–</td>';
+  else if(!hi.noonAbove)g=`<td colspan="2">${lo.up&&lo.down?c(lo.up)+'–<wbr>'+c(lo.down):t('allDay')}</td>`;
+  else if(!hi.up&&!hi.down)g='<td>–</td><td>–</td>';
+  else g=`<td>${lo.up?c(lo.up):c(n-DAY/2)}–<wbr>${c(hi.up)}</td><td>${c(hi.down)}–<wbr>${lo.down?c(lo.down):c(n+DAY/2)}</td>`;
+  let h=`<tr><td>${t('golden')}</td>${g}</tr>`;
+  for(const[k,a]of[['civil',-6],['nautical',-12],['astro',-18]]){const v=level(n,a,p);h+=`<tr><td>${t(k)}</td>${v.up||v.down?`<td>${c(v.up)}</td><td>${c(v.down)}</td>`:v.noonAbove?`<td colspan="2">${t('allNight')}</td>`:'<td>–</td><td>–</td>'}</tr>`}
+  $('light').innerHTML=h;
+  drawCompass(now,i,s);drawMoon(now);
+}
+function drawSky(now,i,s){
+  const el=$('skyChart'),W=el.clientWidth||600,Hh=W>700?290:230,p=S.place,tz=p.tz,t0=midnight(S.d,tz),t1=midnight(S.d+DAY,tz);
+  const top=Math.min(90,113.5-Math.abs(p.lat))+4,bot=-24,Y=a=>14+(top-a)/(top-bot)*(Hh-38),X=ms=>(ms-t0)/(t1-t0)*W;
+  geom={t0,t1,W};
+  const curve=(a0,a1)=>{let q='',N=144;for(let k=0;k<=N;k++){const ms=a0+(a1-a0)*k/N;q+=(k?'L':'M')+(k/N*W).toFixed(1)+' '+Y(altAt(ms,p)).toFixed(1)}return q};
+  const yr=new Date(S.d).getUTCFullYear(),off=offset(i.noon,tz);
+  const ghost=[5,11].map(m=>{const a=Date.UTC(yr,m,21)-off;return`<path d="${curve(a,a+DAY)}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.5" stroke-dasharray="3 5"/>`}).join('');
+  const main=curve(t0,t1),y0=Y(HOR),yg=Y(6);
+  const clip=(id,a,b)=>`<clipPath id="${id}"><rect x="0" y="${a}" width="${W}" height="${Math.max(0,b-a)}"/></clipPath>`;
+  let ticks='';for(const h of[0,3,6,9,12,15,18,21]){if(h%6&&W<520)continue;const ms=at(h*60);if(h===0)continue;ticks+=`<text x="${X(ms)}" y="${Hh-6}" text-anchor="middle" font-size="14" fill="#fff">${hm(h*60)}</text>`}
+  let lab='';
+  for(const[ms,k]of[[i.rise,'rise'],[i.set,'set']])if(ms>=t0&&ms<t1){let x=X(ms),end=k==='rise';if(end&&x<58)end=false;if(!end&&x>W-58)end=true;
+    lab+=`<circle cx="${x}" cy="${y0}" r="4" fill="#fff"/><text x="${x+(end?-7:7)}" y="${y0+20}" text-anchor="${end?'end':'start'}" font-size="16" font-weight="700" fill="#fff">${clock(ms,tz)}</text>`}
+  const sx=Math.max(13,Math.min(W-13,X(now))),sy=Math.min(Hh-30,Y(s.alt)),up=s.alt>HOR;
+  el.setAttribute('viewBox',`0 0 ${W} ${Hh}`);el.style.height=Hh+'px';
+  el.setAttribute('aria-label',t('timeL'));el.setAttribute('aria-valuenow',Math.round(S.min));el.setAttribute('aria-valuetext',$('readout').textContent);
+  el.innerHTML=`<defs>${clip('cu',0,yg)}${clip('cg',yg,Y(-4))}${clip('cd',Y(-4),Hh-24)}</defs>
+  <g>${ghost}</g><rect x="0" y="${y0}" width="${W}" height="${Hh-y0}" fill="#050c1c" fill-opacity=".5"/>
+  <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="#fff" stroke-opacity=".75"/>
+  <g fill="none" stroke-width="4"><path d="${main}" clip-path="url(#cu)" stroke="#fff6cf"/><path d="${main}" clip-path="url(#cg)" stroke="#ffbe4d"/><path d="${main}" clip-path="url(#cd)" stroke="#93a5cf"/></g>
+  ${lab}${ticks}
+  ${up?`<circle cx="${sx}" cy="${sy}" r="22" fill="#ffd45e" fill-opacity=".3"/><circle cx="${sx}" cy="${sy}" r="13" fill="#ffd45e" stroke="#fff" stroke-width="2"/>`:`<circle cx="${sx}" cy="${sy}" r="11" fill="#1b2a4a" stroke="#ffd45e" stroke-width="3"/>`}`;
+}
+let cmpArgs=null;
+function drawCompass(now,i,s){
+  cmpArgs=[now,i,s];
+  const p=S.place,cx=180,cy=165,r=128,H=S.heading||0,tz=p.tz;
+  const P=(az,rr)=>[cx+rr*sin(az-H),cy-rr*cos(az-H)],pt=(az,rr)=>P(az,rr).map(v=>v.toFixed(1)).join(' ');
+  let h=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--soft)" stroke="var(--line)" stroke-width="2"/>`;
+  for(const a of[30,60])h+=`<circle cx="${cx}" cy="${cy}" r="${r*(1-a/90)}" fill="none" stroke="var(--line)"/>`;
+  for(let a=0;a<360;a+=15)h+=`<path d="M${pt(a,r)}L${pt(a,r-(a%45?5:10))}" stroke="var(--ink2)"/>`;
+  // range of sunrise / sunset directions over the year
+  const ys=yearInfo(new Date(S.d).getUTCFullYear(),p);
+  for(const k of['rise','set']){const az=ys.filter(x=>x[k]).filter((_,j)=>j%4===0).map(x=>sunAt(x[k],p).az);if(az.length){const a=Math.min(...az),b=Math.max(...az);let q='';for(let v=a;v<b;v+=2)q+=(q?'L':'M')+pt(v,r);q+='L'+pt(b,r);h+=`<path d="${q}" fill="none" stroke="var(--gold)" stroke-opacity=".5" stroke-width="9"/>`}}
+  if(i.len>0){const a=i.rise??i.noon-DAY/2,b=i.set??i.noon+DAY/2;let q='';for(let k=0;k<=80;k++){const v=sunAt(a+(b-a)*k/80,p);q+=(k?'L':'M')+pt(v.az,r*(1-Math.max(0,v.alt)/90))}h+=`<path d="${q}" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linejoin="round"/>`}
+  t('card').forEach((c,k)=>{const[x,y]=P(k*90,r-36);h+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${k?'var(--ink2)':'var(--b)'}">${c}</text>`});
+  const info=[];
+  for(const k of['rise','set'])if(i[k]){const az=sunAt(i[k],p).az,[x,y]=P(az,r),[lx,ly]=P(az,r+13),dx=lx-cx,anc=Math.abs(dx)<25?'middle':dx>0?'start':'end';
+    h+=`<path d="M${cx} ${cy}L${x} ${y}" stroke="var(--ink2)" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="7" fill="var(--b)" stroke="var(--card)" stroke-width="2"/><text x="${lx}" y="${ly+(Math.abs(dx)<25?(ly>cy?12:-2):6)}" text-anchor="${anc}" font-size="17" font-weight="700" fill="var(--ink)">${clock(i[k],tz)}</text>`;info.push(`${t(k)}: ${dir(az)} ${deg(az)}`)}
+  const up=s.alt>HOR,[sx,sy]=P(s.az,up?r*(1-Math.max(0,s.alt)/90):r);
+  h+=`<circle cx="${sx}" cy="${sy}" r="11" fill="${up?'#ffc93c':'var(--card)'}" stroke="${up?'#8a5a00':'var(--ink2)'}" stroke-width="2.5"/>`;
+  if(S.heading!==null)h+=`<path d="M${cx} ${cy-r-20}l-9 -14h18z" fill="var(--accent)"/>`;
+  $('compass').innerHTML=h;$('compass').setAttribute('aria-label',info.join(', '));
+  $('compassNote').textContent=(info.length?info.join(' · ')+'. ':'')+(S.heading!==null?t('orientHint'):t('compassNote'));
+  $('orient').hidden=!canOrient;$('orient').textContent=t(S.heading===null?'orient':'orientStop');
+}
+function drawMoon(now){
+  const p=S.place,e=elong(now),ill=(1-cos(e))/2,r=48,k=cos(e),t0=midnight(S.d,p.tz),t1=midnight(S.d+DAY,p.tz);
+  // lit limb on the right while waxing (northern hemisphere); terminator is a half ellipse
+  const wax=e<180,rx=Math.abs(k)*r,sw=(k>0)===wax?0:1;
+  const path=`M0 ${-r}A${r} ${r} 0 0 ${wax?1:0} 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${sw} 0 ${-r}Z`;
+  $('moonDisc').innerHTML=`<circle r="${r}" fill="var(--moon-dark)" stroke="var(--line)" stroke-width="2"/><path d="${path}" fill="var(--moon-lit)"${p.lat<0?' transform="scale(-1 1)"':''}/>`;
+  let ix=[1,3,5,7][Math.floor(e/90)%4];
+  for(let j=0;j<4;j++)if(nextPhase(t0,j*90)<t1)ix=j*2;
+  $('moonText').innerHTML=`<b>${t('ph')[ix]}</b>${Math.round(ill*100)} % ${t('lit')}`;
+  $('phases').innerHTML=[0,1,2,3].map(j=>({j,ms:nextPhase(now,j*90)})).sort((a,b)=>a.ms-b.ms).map(x=>`<tr><td>${t('ph')[x.j*2]}</td><td>${fd(localDate(x.ms,p.tz),{day:'numeric',month:'numeric',year:'numeric'})} ${S.lang==='fi'?'klo ':''}${clock(x.ms,p.tz)}</td></tr>`).join('');
+}
+
+/* year view */
+const BAND=['#fbe7a1','#e59a5c','#7a6fa8','#36457c','#111b38'];
+let rasterKey='';
+function monthTicks(y,n,W,H,ink){let h='';for(let m=0;m<12;m++){const a=(Date.UTC(y,m,1)-Date.UTC(y,0,1))/DAY/n*W,b=(Date.UTC(y,m+1,1)-Date.UTC(y,0,1))/DAY/n*W;h+=`<text x="${(a+b)/2}" y="${H-5}" text-anchor="middle" font-size="13" fill="${ink}">${W<560?(m+1):fd(Date.UTC(y,m,1),{month:'short'})}</text>`;if(m)h+=`<line x1="${a}" x2="${a}" y1="${H-22}" y2="${H-18}" stroke="var(--line)"/>`}return h}
+function renderYear(){
+  const p=S.place,y=new Date(S.d).getUTCFullYear(),ys=yearInfo(y,p),n=ys.length,box=$('yearPlot'),W=box.clientWidth,PH=W>700?420:330,H=PH+24;
+  $('yearTitle').textContent=t('yearTitle')+y+' · '+pname(p);
+  const cv=$('yearCanvas'),dpr=Math.min(2,devicePixelRatio||1),key=[y,p.lat,p.lon,p.tz,W].join();
+  cv.style.height=PH+'px';box.style.paddingBottom='24px';
+  if(key!==rasterKey){rasterKey=key;
+    const w=cv.width=Math.round(W*dpr),h=cv.height=Math.round(PH*dpr),g=cv.getContext('2d'),im=g.createImageData(w,h),lim=[HOR,-6,-12,-18].map(sin),rgb=BAND.map(c=>[1,3,5].map(j=>parseInt(c.substr(j,2),16)));
+    const col=ys.map(x=>{const s=solar(x.noon);return{a:sin(p.lat)*sin(s.dec),b:cos(p.lat)*cos(s.dec),k:s.eq+4*p.lon-offset(x.noon,p.tz)/MIN}});
+    for(let i=0;i<w;i++){const c=col[Math.min(n-1,Math.floor(i/w*n))];for(let j=0;j<h;j++){const v=c.a+c.b*Math.cos((((j+.5)/h*1440+c.k)/4-180)*R);let b=0;while(b<4&&v<lim[b])b++;const o=(j*w+i)*4,q=rgb[b];im.data[o]=q[0];im.data[o+1]=q[1];im.data[o+2]=q[2];im.data[o+3]=255}}
+    g.putImageData(im,0,0)}
+  const ix=Math.round((S.d-Date.UTC(y,0,1))/DAY),x=(ix+.5)/n*W,i=ys[ix];
+  let h='';for(let q=3;q<24;q+=3)h+=`<line x1="0" x2="${W}" y1="${q/24*PH}" y2="${q/24*PH}" stroke="#fff" stroke-opacity=".22"/>`+(q%6?'':`<rect x="3" y="${q/24*PH-11}" width="46" height="22" rx="6" fill="#0b1226" fill-opacity=".72"/><text x="26" y="${q/24*PH+5}" text-anchor="middle" font-size="14" fill="#fff">${hm(q*60)}</text>`);
+  h+=`<line x1="${x}" x2="${x}" y1="0" y2="${PH}" stroke="#fff" stroke-width="5"/><line x1="${x}" x2="${x}" y1="0" y2="${PH}" stroke="#c0301c" stroke-width="2"/>`;
+  for(const k of['rise','set'])if(i[k]){const yy=wallMin(i[k],p.tz,S.d);h+=`<circle cx="${x}" cy="${((yy%1440)+1440)%1440/1440*PH}" r="6" fill="#c0301c" stroke="#fff" stroke-width="2"/>`}
+  const ov=$('yearOver');ov.setAttribute('viewBox',`0 0 ${W} ${H}`);ov.innerHTML=h+monthTicks(y,n,W,H,'var(--ink2)');ov.setAttribute('aria-label',$('yearTitle').textContent);
+  $('yearSel').innerHTML=`<b>${longD(S.d)}</b><br>${i.state?evt(null,i,p):`${t('rise')} ${i.rise?clock(i.rise,p.tz):'–'} · ${t('set')} ${i.set?clock(i.set,p.tz):'–'} · ${dur(i.len)}`}`;
+  $('yearLegend').innerHTML=BAND.map((c,j)=>`<li><i style="background:${c}"></i>${t('bands')[j]}</li>`).join('');
+  const pick=(f,s)=>{let b=null,v=0;for(const q of ys){const w=f(q);if(w!==null&&(b===null||w*s>v*s)){b=q;v=w}}return b};
+  const w=k=>q=>q[k]?wallMin(q[k],p.tz,q.d):null,rows=[];
+  const add=(k,b,f)=>b&&rows.push(`<tr><td>${t(k)}</td><td>${shortD(b.d)}</td><td>${f(b)}</td></tr>`);
+  const lens=q=>q.len;
+  add('longest',pick(lens,1),b=>b.state==='day'?t('polarDayS'):dur(b.len));add('shortest',pick(lens,-1),b=>b.state==='night'?t('polarNightS'):dur(b.len));
+  const ck=k=>b=>clock(b[k],p.tz)+(isNext(b[k],p,b.d)?' ('+t('nextDay')+')':'');
+  add('eRise',pick(w('rise'),-1),ck('rise'));add('lRise',pick(w('rise'),1),ck('rise'));add('eSet',pick(w('set'),-1),ck('set'));add('lSet',pick(w('set'),1),ck('set'));
+  $('records').innerHTML=rows.join('');
+}
+
+/* compare view */
+function renderCmp(){
+  const all=allPlaces(),find=(id,f)=>all.find(p=>p.id===id)||HOME[f],A=find(S.cmp[0],0),B=find(S.cmp[1],1);
+  for(const[id,P]of[['pa',A],['pb',B]])$(id).innerHTML=all.map(p=>`<option value="${esc(p.id)}"${p.id===P.id?' selected':''}>${esc(pname(p))}</option>`).join('');
+  $('cmpDate').textContent=longD(S.d);
+  const y=new Date(S.d).getUTCFullYear(),ps=[A,B],ds=ps.map(p=>dayInfo(S.d,p)),cs=['var(--a)','var(--b)'];
+  // daylight bars on a 0-24 local clock
+  const sv=$('bars'),W=sv.clientWidth,X=m=>m/1440*W;let h='';
+  ps.forEach((p,k)=>{const i=ds[k],yy=22+k*62;h+=`<text x="0" y="${yy-6}" font-size="15" font-weight="600" fill="var(--ink)">${esc(pname(p))}</text><rect x="0" y="${yy}" width="${W}" height="24" rx="4" fill="var(--soft)"/>`;
+    if(i.len){let a=i.rise?wallMin(i.rise,p.tz,S.d):0,b=i.set?wallMin(i.set,p.tz,S.d):1440;if(i.state)a=0,b=1440;
+      const seg=(u,v)=>{if(v>u)h+=`<rect x="${X(u)}" y="${yy}" width="${X(v-u)}" height="24" rx="4" fill="${cs[k]}"/>`};
+      seg(Math.max(0,a),Math.min(1440,b));if(b>1440)seg(0,Math.min(b-1440,a));if(a<0)seg(Math.max(a+1440,b),1440)}});
+  for(const q of[0,6,12,18,24])h+=`<line x1="${X(q*60)}" x2="${X(q*60)}" y1="20" y2="112" stroke="var(--ink2)" stroke-opacity=".35"/><text x="${X(q*60)}" y="130" font-size="13" fill="var(--ink2)" text-anchor="${q===0?'start':q===24?'end':'middle'}">${q===24?'24':hm(q*60)}</text>`;
+  sv.setAttribute('viewBox',`0 0 ${W} 138`);sv.style.height='138px';sv.innerHTML=h;sv.setAttribute('aria-label',ps.map((p,k)=>pname(p)+' '+dur(ds[k].len)).join(', '));
+  $('cmpHead').innerHTML=`<tr><th></th>${ps.map((p,k)=>`<th><span class="dot" style="background:${cs[k]}"></span>${esc(pname(p))}</th>`).join('')}</tr>`;
+  const row=(l,f)=>`<tr><td>${l}</td>${ps.map((p,k)=>`<td>${f(p,ds[k])}</td>`).join('')}</tr>`;
+  $('cmpBody').innerHTML=row(t('rise'),(p,i)=>evt(i.rise,i,p,true))+row(t('set'),(p,i)=>evt(i.set,i,p,true))+row(t('length'),(p,i)=>dur(i.len))+`<tr><td>${t('diff')}</td><td colspan="2">${dur(ds[0].len-ds[1].len)}</td></tr>`+row(t('noonAlt'),(p,i)=>deg1(i.noonAlt))+row(t('clock'),p=>clock(Date.now()-MIN/2,p.tz));
+  // day length lines
+  const Y=ps.map(p=>yearInfo(y,p)),n=Y[0].length,lc=$('lenChart'),LW=$('lenPlot').clientWidth,PH=260,H=PH+24,mx=Math.max(...Y.flat().map(i=>i.len))/36e5,top=Math.min(24,Math.ceil((mx+1)/4)*4),yv=l=>PH-l/36e5/top*(PH-22);
+  h='';for(let q=0;q<=top;q+=4)h+=`<line x1="0" x2="${LW}" y1="${yv(q*36e5)}" y2="${yv(q*36e5)}" stroke="var(--line)"/><text x="2" y="${yv(q*36e5)-4}" font-size="13" fill="var(--ink2)">${q} h</text>`;
+  const px=j=>(j+.5)/n*LW,ix=Math.round((S.d-Date.UTC(y,0,1))/DAY);
+  h+=`<line x1="${px(ix)}" x2="${px(ix)}" y1="0" y2="${PH}" stroke="var(--ink2)"/>`;
+  Y.forEach((a,k)=>{h+=`<path d="${a.map((i,j)=>(j?'L':'M')+px(j).toFixed(1)+' '+yv(i.len).toFixed(1)).join('')}" fill="none" stroke="${cs[k]}" stroke-width="2.5"/>`});
+  Y.forEach((a,k)=>{h+=`<circle cx="${px(ix)}" cy="${yv(a[ix].len)}" r="6" fill="${cs[k]}" stroke="var(--card)" stroke-width="2"/>`});
+  lc.setAttribute('viewBox',`0 0 ${LW} ${H}`);lc.style.height=H+'px';lc.innerHTML=h+monthTicks(y,n,LW,H,'var(--ink2)');lc.setAttribute('aria-label',t('lenYear'));
+  $('lenSel').innerHTML=`<b>${longD(S.d)}</b><br>${ps.map((p,k)=>`<span class="dot" style="background:${cs[k]}"></span>${esc(pname(p))} ${dur(Y[k][ix].len)}`).join('<br>')}`;
+  $('lenLegend').innerHTML=ps.map((p,k)=>`<li><span class="dot" style="background:${cs[k]}"></span>${esc(pname(p))}</li>`).join('');
+  const eq=[];for(let j=1;j<n;j++){const a=Y[0][j-1].len-Y[1][j-1].len,b=Y[0][j].len-Y[1][j].len;if(a*b<0)eq.push(Y[0][Math.abs(a)<Math.abs(b)?j-1:j].d)}
+  $('equalNote').textContent=eq.length&&eq.length<5?t('equal')+eq.map(shortD).join(', ')+'.':'';
+}
+
+/* ---------- actions ---------- */
+function setPlace(p){if(!S.live)cur();S.place=p;store.set('place',p);$('msg').hidden=true;render()}
+const LO=Date.UTC(1900,0,1),HI=Date.UTC(2100,11,31);
+function goto(d){cur();S.live=false;S.d=Math.max(LO,Math.min(HI,d));if(S.d===localDate(Date.now(),S.place.tz))S.live=true;render()}
+function step(c){
+  if(c==='-1d'||c==='1d')return goto(S.d+parseInt(c)*DAY);
+  const x=new Date(S.d),n=parseInt(c),m=x.getUTCMonth()+(c.endsWith('m')?n:0),y=x.getUTCFullYear()+(c.endsWith('y')?n:0),last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  goto(Date.UTC(y,m,Math.min(x.getUTCDate(),last)));
+}
+function message(k){$('msg').textContent=t(k);$('msg').hidden=false}
+function locate(){
+  if(!window.isSecureContext||!navigator.geolocation)return message('locInsecure');
+  message('locating');
+  navigator.geolocation.getCurrentPosition(r=>{
+    const lat=r.coords.latitude,lon=r.coords.longitude;let near='',best=60,tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    for(const c of CITIES){const k=Math.hypot(c.lat-lat,(c.lon-lon)*cos(lat))*111;if(k<best){best=k;near=c.name;tz=c.tz}}
+    setPlace({id:'gps',name:'GPS',near,lat:+lat.toFixed(3),lon:+lon.toFixed(3),tz});
+  },e=>message(e.code===1?'locDenied':'locFail'),{timeout:15000,maximumAge:6e5});
+}
+$('fi').onclick=()=>{S.lang='fi';store.set('lang','fi');render()};$('en').onclick=()=>{S.lang='en';store.set('lang','en');render()};
+for(const k of['day','year','cmp'])$('tab-'+k).onclick=()=>{S.tab=k;render()};
+document.querySelector('.tabs').onkeydown=e=>{const o=['day','year','cmp'],j=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?2:0;if(j){S.tab=o[(o.indexOf(S.tab)+j)%3];render();$('tab-'+S.tab).focus()}};
+$('prev').onclick=()=>step('-1d');$('next').onclick=()=>step('1d');
+$('today').onclick=$('nowBtn').onclick=()=>{S.live=true;render()};
+for(const b of document.querySelectorAll('[data-step]'))b.onclick=()=>step(b.dataset.step);
+$('date').onchange=e=>{const v=e.target.valueAsNumber;if(Number.isFinite(v)&&v>=LO&&v<=HI)goto(v);else renderDate()};
+$('yearRange').oninput=e=>goto(Date.UTC(new Date(S.d).getUTCFullYear(),0,+e.target.value));
+$('openDay').onclick=()=>{S.tab='day';render();scrollTo(0,0)};
+$('pa').onchange=e=>{S.cmp[0]=e.target.value;store.set('cmp',S.cmp);render()};$('pb').onchange=e=>{S.cmp[1]=e.target.value;store.set('cmp',S.cmp);render()};
+function drag(el,fn){let on=false;const go=e=>{const b=el.getBoundingClientRect();fn(Math.max(0,Math.min(.99999,(e.clientX-b.left)/b.width)))};
+  el.addEventListener('pointerdown',e=>{on=true;el.setPointerCapture(e.pointerId);go(e)});el.addEventListener('pointermove',e=>on&&go(e));for(const k of['pointerup','pointercancel'])el.addEventListener(k,()=>on=false)}
+drag($('skyChart'),f=>{if(!geom)return;const ms=geom.t0+f*(geom.t1-geom.t0);S.live=false;S.min=Math.round(wallMin(ms,S.place.tz,S.d));render()});
+$('skyChart').onkeydown=e=>{const k={ArrowRight:10,ArrowUp:10,ArrowLeft:-10,ArrowDown:-10,PageUp:60,PageDown:-60}[e.key];if(k){e.preventDefault();cur();S.live=false;S.min=Math.max(0,Math.min(1439,Math.round(S.min)+k));render()}};
+for(const id of['yearPlot','lenPlot'])drag($(id),f=>{const y=new Date(S.d).getUTCFullYear();goto(Date.UTC(y,0,1+Math.floor(f*yearInfo(y,S.place).length)))});
+
+/* search */
+let timer,seq=0;
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function showHits(list){$('results').replaceChildren(...list.map(p=>{const li=document.createElement('li'),b=document.createElement('button');b.className='btn';b.textContent=p.name+(p.area?', '+p.area:'');
+  b.onclick=()=>{if(!allPlaces().some(x=>x.id===p.id)){S.saved=[...S.saved,p].slice(-8);store.set('saved',S.saved)}$('searchBox').hidden=true;$('q').value='';showHits([]);setPlace(p)};li.append(b);return li}))}
+$('q').oninput=e=>{
+  const v=e.target.value.trim(),my=++seq;clearTimeout(timer);$('searchMsg').textContent='';
+  if(v.length<2)return showHits([]);
+  const local=CITIES.filter(c=>fold(c.name).startsWith(fold(v))).slice(0,4);showHits(local);
+  timer=setTimeout(async()=>{
+    $('searchMsg').textContent=t('searching');
+    try{
+      const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=${S.lang}&name=${encodeURIComponent(v)}`);if(!r.ok)throw 0;
+      const j=await r.json();if(my!==seq)return;
+      const web=(j.results||[]).filter(x=>x.timezone).map(x=>({id:'g'+x.id,name:x.name,area:[x.admin1,x.country].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude,tz:x.timezone}))
+        .filter(x=>!local.some(c=>Math.hypot(c.lat-x.lat,c.lon-x.lon)<.15));
+      showHits([...local,...web]);$('searchMsg').textContent=local.length+web.length?'':t('noHits');
+    }catch{if(my===seq)$('searchMsg').textContent=t('offline')}
+  },400);
+};
+
+/* phone compass */
+const canOrient=matchMedia('(pointer:coarse)').matches&&('ondeviceorientationabsolute'in window||typeof window.DeviceOrientationEvent?.requestPermission==='function');
+// Approximate magnetic declination: about 10° east in Finland, near zero in mainland Spain
+const declination=p=>p.lat>59&&p.lat<71&&p.lon>19&&p.lon<32?10:0;
+let raf=0,oTimer;
+function onOrient(e){
+  let h=e.webkitCompassHeading;if(h===undefined){if(e.alpha===null)return;h=360-e.alpha}
+  h=norm(h+(screen.orientation?.angle||0)+declination(S.place));clearTimeout(oTimer);
+  S.heading=S.heading===null?h:norm(S.heading+wrap(h-S.heading)*.25);
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(cmpArgs&&S.heading!==null&&S.tab==='day')drawCompass(...cmpArgs)});
+}
+const oEvents=['ondeviceorientationabsolute'in window?'deviceorientationabsolute':'deviceorientation'];
+$('orient').onclick=async()=>{
+  if(S.heading!==null){oEvents.forEach(k=>removeEventListener(k,onOrient));S.heading=null;return render()}
+  try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}catch{return $('compassNote').textContent=t('orientNo')}
+  oEvents.forEach(k=>addEventListener(k,onOrient));
+  oTimer=setTimeout(()=>{oEvents.forEach(k=>removeEventListener(k,onOrient));$('compassNote').textContent=t('orientNo')},3000);
+};
+
+let rw;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(render,120)});
+setInterval(()=>{if(S.live&&!document.hidden&&S.tab==='day')render()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.live)render()});
+render();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
